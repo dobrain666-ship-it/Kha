@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ryan Chain Miner</title><style>
+body{background:#000;color:#fff;font-family:Segoe UI;margin:0;display:flex;justify-content:center;min-height:100vh}
+.screen{display:none;width:100%;max-width:450px;padding:20px}
+.active{display:block}
+#login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;top:0;left:0;height:100vh;width:100%;background:#000;z-index:100}
+.app-title{color:#ff0000;font-size:24px;font-weight:bold;text-align:center;margin:10px 0}
+.header{display:flex;justify-content:space-between;background:#111;padding:15px;border-radius:15px;border:1px solid #333;margin-bottom:20px}
+.profile-pic{width:50px;height:50px;background:#333;border-radius:50%;border:2px solid #ff0000;background-size:cover}
+.balance-amount{font-size:42px;text-align:center}
+.currency{text-align:center;color:#ff0000}
+.claim-btn{background:linear-gradient(45deg,#ff0000,#990000);border:none;color:#fff;font-size:18px;padding:14px;border-radius:30px;width:100%;cursor:pointer;margin-top:15px}
+.actions-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:25px 0}
+.action-btn{background:#111;border:1px solid #ff0000;border-radius:10px;padding:12px;text-align:center;cursor:pointer}
+.container{background:#111;padding:20px;border-radius:15px;border:1px solid #333}
+input,button{font-family:inherit}
+input[type=file],input[type=text],input[type=number]{width:100%;margin-top:10px;background:#222;border:1px solid #ff0000;border-radius:10px;padding:10px;color:#fff}
+.preview img{max-width:100%;max-height:200px;margin-top:10px;border-radius:10px}
+.back-btn{margin-bottom:15px;background:#222;border:1px solid #ff0000;color:#fff;padding:10px;border-radius:10px;cursor:pointer}
+.timer{color:#888;text-align:center;margin-top:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#8b0000;color:#fff;padding:14px 20px;border-radius:12px;display:none}
+.uid-box{background:#111;border:1px solid #ff0000;padding:12px;border-radius:10px;text-align:center;cursor:pointer;margin:15px 0}
+.logout{margin-top:10px;background:#222;border:1px solid #ff0000;color:#fff;padding:10px;border-radius:10px;cursor:pointer;width:100%}
+</style></head><body><div id="login-screen">
+<div class="app-title">RYAN CHAIN</div>
+<div id="g_id_onload" data-client_id="509232435600-77fgj2219jjl6rp7h408ohverno69vev.apps.googleusercontent.com" data-auto_prompt="false"></div>
+<div class="g_id_signin"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</div><div id="app-screen" class="screen active">
+<div class="app-title">RYAN CHAIN</div><div class="header">
+<div>
+<h3 id="greeting">Hello</h3>
+<h2 id="username">User</h2>
+</div>
+<div id="profilePic" class="profile-pic"></div>
+</div><div class="balance-amount" id="balance">0.00</div>
+<div class="currency">RYN Tokens</div><button class="claim-btn" onclick="claimTokens()">CLAIM 0.5 RYN</button>
+
+<div class="timer" id="timerText"></div><div class="actions-grid">
+<div class="action-btn" onclick="showScreen('send-screen')">Send</div>
+<div class="action-btn" onclick="showScreen('receive-screen')">Receive</div>
+<div class="action-btn" onclick="showScreen('kyc-screen')">KYC</div>
+</div><button class="logout" onclick="logout()">Logout</button>
+
+</div><!-- SEND --><div id="send-screen" class="screen">
+<button class="back-btn" onclick="showScreen('app-screen')">⬅ Back</button>
+<div class="container">
+<h2 style="color:#ff0000;text-align:center">Send Tokens</h2>
+<input type="text" id="sendUid" placeholder="Enter UID">
+<input type="number" id="sendAmount" placeholder="Amount">
+<button class="claim-btn" onclick="sendTokens()">Send</button>
+</div>
+</div><!-- RECEIVE --><div id="receive-screen" class="screen">
+<button class="back-btn" onclick="showScreen('app-screen')">⬅ Back</button>
+<div class="container">
+<h2 style="color:#ff0000;text-align:center">Your UID</h2>
+<div class="uid-box" onclick="copyUID()" id="uidBox"></div>
+</div>
+</div><!-- KYC --><div id="kyc-screen" class="screen">
+<button class="back-btn" onclick="showScreen('app-screen')">⬅ Back</button>
+<div class="container">
+<h2 style="color:#ff0000;text-align:center">KYC Verification</h2>
+<form id="kycForm">
+<input type="file" id="idFront" accept="image/*" required>
+<div class="preview" id="frontPreview"></div>
+<input type="file" id="idBack" accept="image/*" required>
+<div class="preview" id="backPreview"></div>
+<input type="file" id="facePhoto" accept="image/*" required>
+<div class="preview" id="facePreview"></div>
+<button type="submit" class="claim-btn">Submit KYC</button>
+</form>
+</div>
+</div><div class="toast" id="toast"></div><script>
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+function setGreeting(){const h=new Date().getHours();greeting.innerText=h<12?'Good Morning':h<18?'Good Afternoon':'Good Evening'}
+
+function save(){localStorage.setItem('ryanUser',JSON.stringify(user))}
+function load(){return JSON.parse(localStorage.getItem('ryanUser'))}
+
+let user=null
+
+function claimTokens(){
+const now=Date.now()
+if(now<user.nextClaim)return
+user.balance+=0.5
+user.nextClaim=now+86400000
+save();updateUI();toast('0.5 RYN claimed')
+}
+
+function updateUI(){
+balance.innerText=user.balance.toFixed(2)
+uidBox.innerText=user.uid
+const diff=user.nextClaim-Date.now()
+if(diff>0){
+const h=Math.floor(diff/3600000)
+const m=Math.floor((diff%3600000)/60000)
+timerText.innerText=`Next claim in ${h}h ${m}m`
+}else timerText.innerText='Claim available now'
+}
+
+function sendTokens(){
+const uid=sendUid.value.trim()
+const amt=parseFloat(sendAmount.value)
+if(!uid||amt<=0||amt>user.balance)return alert('Invalid')
+
+let db=JSON.parse(localStorage.getItem('ryanDB')||'{}')
+if(!db[uid])return alert('User not found')
+
+user.balance-=amt
+db[uid].balance+=amt
+localStorage.setItem('ryanDB',JSON.stringify(db))
+save();updateUI();toast('Tokens sent')
+}
+
+function copyUID(){navigator.clipboard.writeText(user.uid);toast('UID copied')}
+
+function toast(t){toastBox.innerText=t;toastBox.style.display='block';setTimeout(()=>toastBox.style.display='none',2000)}
+
+function logout(){localStorage.removeItem('ryanUser');location.reload()}
+
+window.onGoogleLibraryLoad=function(){
+google.accounts.id.initialize({client_id:'509232435600-77fgj2219jjl6rp7h408ohverno69vev.apps.googleusercontent.com',callback:handleCredentialResponse})
+google.accounts.id.renderButton(document.querySelector('.g_id_signin'),{theme:'filled_black'})}
+
+function handleCredentialResponse(res){
+const data=JSON.parse(atob(res.credential.split('.')[1]))
+let db=JSON.parse(localStorage.getItem('ryanDB')||'{}')
+
+if(!db[data.sub]){
+db[data.sub]={uid:data.sub,balance:0,nextClaim:0,name:data.name,pic:data.picture}
+localStorage.setItem('ryanDB',JSON.stringify(db))
+}
+
+user=db[data.sub]
+localStorage.setItem('ryanUser',JSON.stringify(user))
+startApp()
+}
+
+function startApp(){
+const saved=load();if(!saved)return
+user=saved
+login-screen.style.display='none'
+showScreen('app-screen')
+username.innerText=user.name
+profilePic.style.backgroundImage=`url(${user.pic})`
+setGreeting();updateUI()
+}
+
+window.onload=startApp
+
+function preview(input,id){const div=document.getElementById(id);div.innerHTML='';if(input.files[0]){const r=new FileReader();r.onload=e=>div.innerHTML=`<img src="${e.target.result}">`;r.readAsDataURL(input.files[0])}}
+idFront.onchange=()=>preview(idFront,'frontPreview')
+idBack.onchange=()=>preview(idBack,'backPreview')
+facePhoto.onchange=()=>preview(facePhoto,'facePreview')
+
+kycForm.onsubmit=e=>{e.preventDefault();toast('KYC submitted')}
+
+const toastBox=document.getElementById('toast')
+</script></body>
+</html>
